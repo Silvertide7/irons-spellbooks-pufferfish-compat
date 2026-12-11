@@ -79,6 +79,7 @@ These appear once per reload, the first time something is checked:
 - [ ] Bind Teleport to 1, then Teleport to 2: the label changes from `1` to `2`.
 - [ ] Cursor in the centre, press `1`: nothing is bound and the hotbar does not switch.
 - [ ] With the wheel open, numpad 1 does nothing (slot keys only cast while the wheel is closed).
+- [ ] Bind **Hotbar keys cast innate slots (hold)** to an unused key (for example `G`). Hold it and press `1`: Teleport casts and the hotbar does **not** switch. Holding `1` casts once. Press `2` (unbound slot): nothing casts, hotbar stays put. Release `G` and press `2`: the hotbar switches normally.
 
 ### Sync and lifecycle
 

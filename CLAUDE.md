@@ -36,6 +36,7 @@ Authoring: `data/<pack>/innate_spells/<arbitrary>.json` → `{"category": "<cat>
 - **Hold `Z` + scroll** — cycle the selection.
 - **Toggle wheel** — unbound by default.
 - **Cast innate slot 1–9** — unbound by default; cast the spell bound to that slot (only while the wheel is closed; does not change the selected spell).
+- **Hotbar cast modifier** — unbound by default. While held (and the wheel is closed), hotbar keys 1–9 cast innate slots 1–9 instead of switching the hotbar slot. Pick a key nothing else uses: every mapping on the same physical key also fires.
 
 **The wheel.** There is exactly one wheel. It shows 8 spells per page (`InnateWheelPaging.SPELLS_PER_PAGE`); scroll while it is open to flip pages (wraps; a `< 1 / 3 >` indicator sits under the ring). It opens on the page holding the selected spell. Hovering a wedge highlights it; with the cursor in the centre dead zone nothing is hovered and the selected spell (if on this page) is shown instead. Releasing the hold key, pressing toggle, or clicking selects the hovered spell. Opening a screen (Esc, inventory, chat), F1, or becoming a spectator closes the wheel **without** changing the selection.
 
@@ -65,7 +66,7 @@ Server:
 Client (everything runs on the client main thread; no synchronization):
 
 1. `InnatePayloadHandler` → `ClientInnateState.replacePool`; the selection follows the selected spell id across resyncs.
-2. `InnateInputHandler` — `ClientTickEvent.Pre`: `InnateSpellWheelOverlay.closeIfInterrupted()` runs first (the wheel's open/close state advances on ticks, never in `render`, so it can't get stuck if a frame isn't drawn); then, while the wheel is open, hotbar keys 1–9 bind the hovered spell and their clicks are consumed before vanilla's `handleKeybinds`, so the hotbar doesn't switch. `ClientTickEvent.Post`: cast key, slot keys and toggle key act once per press (`PressEdgeDetector`), hold key opens/closes the wheel, badge reveal timer ticks. `MouseScrollingEvent`: page flip when the wheel is open, else selection cycling while the modifier is held. `ClientPlayerNetworkEvent.LoggingOut`: closes the wheel and clears the pool.
+2. `InnateInputHandler` — `ClientTickEvent.Pre`: `InnateSpellWheelOverlay.closeIfInterrupted()` runs first (the wheel's open/close state advances on ticks, never in `render`, so it can't get stuck if a frame isn't drawn); then, while the wheel is open, hotbar keys 1–9 bind the hovered spell, or while the hotbar cast modifier is held they cast that slot; either way their clicks are consumed before vanilla's `handleKeybinds`, so the hotbar doesn't switch. `ClientTickEvent.Post`: cast key, slot keys and toggle key act once per press (`PressEdgeDetector`), hold key opens/closes the wheel, badge reveal timer ticks. `MouseScrollingEvent`: page flip when the wheel is open, else selection cycling while the modifier is held. `ClientPlayerNetworkEvent.LoggingOut`: closes the wheel and clears the pool.
 3. `InnateHudLayers` (`RegisterGuiLayersEvent`) registers `InnateSelectedSpellOverlay` (badge) and `InnateSpellWheelOverlay` (wheel) above all vanilla layers. Both are MIT ports of ISS overlays; the wheel's cooldown overlay is not ported because `ClientMagicData` lives outside the `:api` classifier.
 
 ## Architecture
@@ -102,7 +103,7 @@ client/ClientInnateState          pool + selected index: replacePool, selectSpel
 client/InnateWheelPaging          pure page math (page count, wrap, slice, index-on-page)
 client/InnateSlotAssignments      slot ↔ spell-id bindings persisted in ClientConfig.SLOT_SPELLS
 client/PressEdgeDetector          one-shot key press detection (ignores OS key repeat, catches sub-tick taps)
-client/InnateKeybinds             KeyMappings: open/toggle wheel, cast, scroll modifier, 9 cast slots
+client/InnateKeybinds             KeyMappings: open/toggle wheel, cast, scroll modifier, 9 cast slots, hotbar cast modifier
 client/InnateInputHandler         all key/scroll/logout handling
 client/InnatePayloadHandler       client entry point for pool sync
 client/hud/InnateHudLayers        layer registration + shared icon atlas location

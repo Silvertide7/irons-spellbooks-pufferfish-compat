@@ -18,6 +18,7 @@
   "key.irons_spellbooks_pufferfish_compat.cast_slot_7": "Cast innate slot 7",
   "key.irons_spellbooks_pufferfish_compat.cast_slot_8": "Cast innate slot 8",
   "key.irons_spellbooks_pufferfish_compat.cast_slot_9": "Cast innate slot 9",
+  "key.irons_spellbooks_pufferfish_compat.hotbar_cast_modifier": "Hotbar keys cast innate slots (hold)",
 
   "hud.irons_spellbooks_pufferfish_compat.innate_tag": "[ Innate ]",
   "hud.irons_spellbooks_pufferfish_compat.wheel_level": "Level %s",

@@ -25,6 +25,7 @@ public final class InnateKeybinds {
     public static final List<KeyMapping> CAST_SLOTS = IntStream.rangeClosed(1, ClientConfig.INNATE_SLOT_COUNT)
             .mapToObj(slotNumber -> inGameKey("cast_slot_" + slotNumber, UNBOUND))
             .toList();
+    public static final KeyMapping HOTBAR_CAST_MODIFIER = inGameKey("hotbar_cast_modifier", UNBOUND);
 
     private InnateKeybinds() {}
 
@@ -35,6 +36,7 @@ public final class InnateKeybinds {
         event.register(CAST_INNATE);
         event.register(SCROLL_CYCLE_MODIFIER);
         CAST_SLOTS.forEach(event::register);
+        event.register(HOTBAR_CAST_MODIFIER);
     }
 
     private static KeyMapping inGameKey(String name, int defaultKeyCode) {

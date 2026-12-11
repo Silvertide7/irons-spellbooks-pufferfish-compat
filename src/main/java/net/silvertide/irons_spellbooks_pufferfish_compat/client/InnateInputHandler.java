@@ -41,7 +41,7 @@ public final class InnateInputHandler {
     static void onClientTickStart(ClientTickEvent.Pre event) {
         WHEEL.closeIfInterrupted();
         Player player = Minecraft.getInstance().player;
-        if (player != null) bindHoveredSpellToPressedHotbarSlots(player);
+        if (player != null) handleHotbarKeysForInnateSlots(player);
     }
 
     @SubscribeEvent
@@ -88,16 +88,23 @@ public final class InnateInputHandler {
         hotbarKeys.forEach(PressEdgeDetector::reset);
     }
 
-    private static void bindHoveredSpellToPressedHotbarSlots(Player player) {
+    private static void handleHotbarKeysForInnateSlots(Player player) {
         KeyMapping[] vanillaHotbarKeys = Minecraft.getInstance().options.keyHotbarSlots;
+        boolean isWheelOpen = WHEEL.isActive();
+        boolean isHotbarCastModifierDown = InnateKeybinds.HOTBAR_CAST_MODIFIER.isDown() && !player.isSpectator();
         for (int slot = 0; slot < ClientConfig.INNATE_SLOT_COUNT; slot++) {
-            if (!WHEEL.isActive()) {
-                hotbarKeys.get(slot).trackWithoutConsumingClicks(vanillaHotbarKeys[slot]);
+            PressEdgeDetector hotbarKey = hotbarKeys.get(slot);
+            if (!isWheelOpen && !isHotbarCastModifierDown) {
+                hotbarKey.trackWithoutConsumingClicks(vanillaHotbarKeys[slot]);
                 continue;
             }
-            if (!hotbarKeys.get(slot).consumeClicksAndCheckJustPressed(vanillaHotbarKeys[slot])) continue;
-            int pressedSlot = slot;
-            WHEEL.hoveredSpellId().ifPresent(spellId -> toggleSlotAssignment(player, pressedSlot, spellId));
+            if (!hotbarKey.consumeClicksAndCheckJustPressed(vanillaHotbarKeys[slot])) continue;
+            if (isWheelOpen) {
+                int pressedSlot = slot;
+                WHEEL.hoveredSpellId().ifPresent(spellId -> toggleSlotAssignment(player, pressedSlot, spellId));
+            } else {
+                castSpellInSlot(slot);
+            }
         }
     }
 
@@ -119,10 +126,14 @@ public final class InnateInputHandler {
         for (int slot = 0; slot < ClientConfig.INNATE_SLOT_COUNT; slot++) {
             boolean wasJustPressed = castSlotKeys.get(slot).consumeClicksAndCheckJustPressed(InnateKeybinds.CAST_SLOTS.get(slot));
             if (!wasJustPressed || WHEEL.isActive()) continue;
-            InnateSlotAssignments.spellInSlot(slot)
-                    .filter(ClientInnateState::containsSpell)
-                    .ifPresent(InnateInputHandler::requestCast);
+            castSpellInSlot(slot);
         }
+    }
+
+    private static void castSpellInSlot(int slot) {
+        InnateSlotAssignments.spellInSlot(slot)
+                .filter(ClientInnateState::containsSpell)
+                .ifPresent(InnateInputHandler::requestCast);
     }
 
     private static void requestCast(ResourceLocation spellId) {
