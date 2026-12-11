@@ -12,7 +12,7 @@ import net.silvertide.irons_spellbooks_pufferfish_compat.client.InnatePayloadHan
 
 @EventBusSubscriber(modid = IronsSpellbooksPufferfishCompat.MODID)
 public final class CompatPayloads {
-    public static final String PROTOCOL_VERSION = "2";
+    private static final String PROTOCOL_VERSION = "2";
 
     private CompatPayloads() {}
 
@@ -30,14 +30,12 @@ public final class CompatPayloads {
     }
 
     private static void onServerReceiveCastInnate(CastInnatePayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            if (context.player() instanceof ServerPlayer serverPlayer) {
-                InnateSpellCaster.castFromClientRequest(serverPlayer, payload.spellId());
-            }
-        });
+        if (context.player() instanceof ServerPlayer serverPlayer) {
+            InnateSpellCaster.castIfGranted(serverPlayer, payload.spellId());
+        }
     }
 
     private static void onClientReceiveInnatePool(InnatePoolPayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> InnatePayloadHandler.onInnatePool(payload));
+        InnatePayloadHandler.onInnatePool(payload);
     }
 }

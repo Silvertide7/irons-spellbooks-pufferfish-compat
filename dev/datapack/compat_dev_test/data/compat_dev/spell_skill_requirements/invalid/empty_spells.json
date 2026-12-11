@@ -1,0 +1,9 @@
+{
+  "spells": [],
+  "requires": [
+    {
+      "category": "compat_dev:test_mage",
+      "skill": "arcane_focus"
+    }
+  ]
+}

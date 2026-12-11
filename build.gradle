@@ -165,6 +165,7 @@ dependencies {
 }
 
 tasks.named('test', Test) {
+    inputs.dir('dev/datapack')
     useJUnitPlatform()
 }
 
@@ -201,5 +202,32 @@ idea {
     module {
         downloadSources = true
         downloadJavadoc = true
+    }
+}
+
+interface DevDatapackFileOperations {
+    @javax.inject.Inject
+    FileSystemOperations getFileSystem()
+}
+
+tasks.register('installDevDatapack') {
+    group = 'dev'
+    description = 'Syncs dev/datapack/compat_dev_test into every world under run/saves and into run/world.'
+    def fileOperations = objects.newInstance(DevDatapackFileOperations)
+    def devDatapack = layout.projectDirectory.dir('dev/datapack/compat_dev_test').asFile
+    def savesDirectory = layout.projectDirectory.dir('run/saves').asFile
+    def serverWorld = layout.projectDirectory.dir('run/world').asFile
+    doLast {
+        def worlds = (savesDirectory.listFiles()?.findAll { it.directory } ?: []) + (serverWorld.directory ? [serverWorld] : [])
+        if (worlds.isEmpty()) {
+            throw new GradleException('No dev worlds yet: create one with runClient (or start runServer once), then rerun.')
+        }
+        worlds.each { world ->
+            fileOperations.fileSystem.sync {
+                from devDatapack
+                into new File(world, "datapacks/${devDatapack.name}")
+            }
+            logger.lifecycle("Installed ${devDatapack.name} into ${world}")
+        }
     }
 }

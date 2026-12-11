@@ -1,0 +1,11 @@
+{
+  "spells": [
+    "irons_spellbooks:blight"
+  ],
+  "requires": [
+    {
+      "category": "compat_dev:test_mage",
+      "skill": "typo_skill"
+    }
+  ]
+}

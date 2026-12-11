@@ -1,0 +1,24 @@
+{
+  "title": {
+    "text": "Compat Test Mage"
+  },
+  "description": {
+    "text": "DEV ONLY. Gate nodes, innate spells, paging, clamping, and composition tests."
+  },
+  "icon": {
+    "type": "item",
+    "data": {
+      "item": "minecraft:command_block"
+    }
+  },
+  "background": {
+    "texture": "minecraft:textures/block/deepslate_tiles.png",
+    "width": 16,
+    "height": 16,
+    "position": "fill"
+  },
+  "unlocked_by_default": true,
+  "exclusive_root": false,
+  "starting_points": 100,
+  "spent_points_limit": 100
+}

@@ -4,10 +4,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.silvertide.irons_spellbooks_pufferfish_compat.skills.SkillKey;
 import org.junit.jupiter.api.Test;
 
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -15,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class InnatePoolTest {
     @Test
-    void composesGrantsForUnlockedSkillsAndSkipsUngrantedOnes() {
+    void composesGrantsOnlyForUnlockedSkills() {
         SkillKey unlockedAndGranted = new SkillKey(
                 ResourceLocation.parse("pack:magic"), "fireball");
         SkillKey unlockedWithoutGrant = new SkillKey(
@@ -24,11 +22,14 @@ class InnatePoolTest {
         InnateSpellGrant grant = new InnateSpellGrant(
                 ResourceLocation.parse("irons_spellbooks:fireball"), 1);
 
-        Set<SkillKey> unlocked = new LinkedHashSet<>(List.of(unlockedAndGranted, unlockedWithoutGrant));
+        SkillKey lockedButGranted = new SkillKey(
+                ResourceLocation.parse("pack:magic"), "iceball");
+        InnateSpellGrant lockedGrant = new InnateSpellGrant(
+                ResourceLocation.parse("irons_spellbooks:iceball"), 1);
 
         List<InnateSpellGrant> pool = InnatePool.compose(
-                unlocked,
-                key -> Optional.ofNullable(Map.of(unlockedAndGranted, grant).get(key)));
+                Map.of(unlockedAndGranted, grant, lockedButGranted, lockedGrant),
+                Set.of(unlockedAndGranted, unlockedWithoutGrant)::contains);
 
         assertEquals(List.of(grant), pool);
     }
@@ -48,9 +49,7 @@ class InnatePoolTest {
                 fireSkill, fireGrant,
                 iceSkill, iceGrant);
 
-        List<InnateSpellGrant> pool = InnatePool.compose(
-                new LinkedHashSet<>(List.of(lightningSkill, fireSkill, iceSkill)),
-                key -> Optional.ofNullable(grants.get(key)));
+        List<InnateSpellGrant> pool = InnatePool.compose(grants, Set.of(lightningSkill, fireSkill, iceSkill)::contains);
 
         assertEquals(List.of(fireGrant, iceGrant, lightningGrant), pool);
     }
@@ -71,9 +70,7 @@ class InnatePoolTest {
                 firebolt2, level2,
                 firebolt3, level3);
 
-        List<InnateSpellGrant> pool = InnatePool.compose(
-                new LinkedHashSet<>(List.of(firebolt1, firebolt2, firebolt3)),
-                key -> Optional.ofNullable(grants.get(key)));
+        List<InnateSpellGrant> pool = InnatePool.compose(grants, Set.of(firebolt1, firebolt2, firebolt3)::contains);
 
         assertEquals(List.of(level3), pool);
     }
@@ -91,14 +88,10 @@ class InnatePoolTest {
                 firebolt1, level1,
                 firebolt2, level2);
 
-        List<InnateSpellGrant> ownsOnlyLevel1 = InnatePool.compose(
-                new LinkedHashSet<>(List.of(firebolt1)),
-                key -> Optional.ofNullable(grants.get(key)));
+        List<InnateSpellGrant> ownsOnlyLevel1 = InnatePool.compose(grants, Set.of(firebolt1)::contains);
         assertEquals(List.of(level1), ownsOnlyLevel1);
 
-        List<InnateSpellGrant> ownsBoth = InnatePool.compose(
-                new LinkedHashSet<>(List.of(firebolt1, firebolt2)),
-                key -> Optional.ofNullable(grants.get(key)));
+        List<InnateSpellGrant> ownsBoth = InnatePool.compose(grants, Set.of(firebolt1, firebolt2)::contains);
         assertEquals(List.of(level2), ownsBoth);
     }
 
@@ -120,16 +113,14 @@ class InnatePoolTest {
                 firebolt2, fireboltHigh,
                 frostStep, frostGrant);
 
-        List<InnateSpellGrant> pool = InnatePool.compose(
-                new LinkedHashSet<>(List.of(firebolt1, firebolt2, frostStep)),
-                key -> Optional.ofNullable(grants.get(key)));
+        List<InnateSpellGrant> pool = InnatePool.compose(grants, Set.of(firebolt1, firebolt2, frostStep)::contains);
 
         assertEquals(List.of(fireboltHigh, frostGrant), pool);
     }
 
     @Test
-    void emptyUnlockedSetProducesEmptyPool() {
-        List<InnateSpellGrant> pool = InnatePool.compose(Set.of(), key -> Optional.empty());
+    void noGrantsProducesEmptyPool() {
+        List<InnateSpellGrant> pool = InnatePool.compose(Map.of(), skill -> true);
         assertTrue(pool.isEmpty());
     }
 }

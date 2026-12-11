@@ -73,4 +73,16 @@ class InnateSpellGrantsTest {
         assertEquals(InnateSpellGrant.DEFAULT_LEVEL, only.level());
         assertFalse(parsed.isEmpty());
     }
+
+    @Test
+    void rejectsLevelBelowOne() {
+        Map<ResourceLocation, JsonElement> raw = new HashMap<>();
+        raw.put(ResourceLocation.parse("example_pack:zero_level"),
+                JsonParser.parseString("""
+                        {"category": "example_pack:magic", "skill": "fireball",
+                         "spell": "irons_spellbooks:fireball", "level": 0}
+                        """));
+
+        assertTrue(InnateSpellGrants.parseAll(raw).isEmpty());
+    }
 }

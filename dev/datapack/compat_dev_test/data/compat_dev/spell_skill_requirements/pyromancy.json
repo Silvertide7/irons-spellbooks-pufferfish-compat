@@ -1,0 +1,12 @@
+{
+  "spells": [
+    "irons_spellbooks:fireball",
+    "irons_spellbooks:fire_breath"
+  ],
+  "requires": [
+    {
+      "category": "compat_dev:test_mage",
+      "skill": "pyromancy_gate"
+    }
+  ]
+}

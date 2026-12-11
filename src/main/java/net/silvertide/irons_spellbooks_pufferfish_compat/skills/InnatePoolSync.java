@@ -4,6 +4,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
@@ -15,31 +16,38 @@ import net.silvertide.irons_spellbooks_pufferfish_compat.innate.InnateSpellGrant
 import net.silvertide.irons_spellbooks_pufferfish_compat.innate.InnateSpellGrants;
 import net.silvertide.irons_spellbooks_pufferfish_compat.network.InnatePoolPayload;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 @EventBusSubscriber(modid = IronsSpellbooksPufferfishCompat.MODID)
-public final class InnateSyncBootstrap {
-    private static final Map<UUID, List<InnateSpellGrant>> lastSentPoolByPlayer = new ConcurrentHashMap<>();
+public final class InnatePoolSync {
+    private static final Map<UUID, List<InnateSpellGrant>> lastSentPoolByPlayer = new HashMap<>();
 
-    private InnateSyncBootstrap() {}
+    private InnatePoolSync() {}
 
-    public static void registerSkillChangeListeners() {
-        SkillsAPI.registerSkillUnlockEvent(InnateSyncBootstrap::onSkillChanged);
-        SkillsAPI.registerSkillLockEvent(InnateSyncBootstrap::onSkillChanged);
+    public static void registerSkillChangeListeners(FMLCommonSetupEvent event) {
+        event.enqueueWork(() -> {
+            SkillsAPI.registerSkillUnlockEvent(InnatePoolSync::onSkillChanged);
+            SkillsAPI.registerSkillLockEvent(InnatePoolSync::onSkillChanged);
+        });
     }
 
     private static void onSkillChanged(ServerPlayer player, ResourceLocation category, String skill) {
-        if (InnateSpellGrants.INSTANCE.grantingSkills().contains(new SkillKey(category, skill))) {
-            syncIfChanged(player);
+        if (InnateSpellGrants.INSTANCE.grantsBySkill().containsKey(new SkillKey(category, skill))) {
+            sendPoolIfChanged(player);
         }
     }
 
     @SubscribeEvent
     static void onDatapackSync(OnDatapackSyncEvent event) {
-        event.getRelevantPlayers().forEach(InnateSyncBootstrap::syncIfChanged);
+        event.getRelevantPlayers().forEach(InnatePoolSync::sendPoolIfChanged);
+    }
+
+    @SubscribeEvent
+    static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) sendPoolIfChanged(player);
     }
 
     @SubscribeEvent
@@ -52,11 +60,12 @@ public final class InnateSyncBootstrap {
         lastSentPoolByPlayer.clear();
     }
 
-    private static void syncIfChanged(ServerPlayer player) {
+    private static void sendPoolIfChanged(ServerPlayer player) {
+        if (player.connection == null) return;
         List<InnateSpellGrant> currentPool = InnatePool.currentPool(player);
-        List<InnateSpellGrant> lastSentPool = lastSentPoolByPlayer.get(player.getUUID());
-        if (currentPool.equals(lastSentPool)) return;
-        lastSentPoolByPlayer.put(player.getUUID(), currentPool);
-        PacketDistributor.sendToPlayer(player, new InnatePoolPayload(currentPool));
+        List<InnateSpellGrant> lastSentPool = lastSentPoolByPlayer.put(player.getUUID(), currentPool);
+        if (!currentPool.equals(lastSentPool)) {
+            PacketDistributor.sendToPlayer(player, new InnatePoolPayload(currentPool));
+        }
     }
 }

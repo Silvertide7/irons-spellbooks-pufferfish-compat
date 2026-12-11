@@ -9,7 +9,10 @@ import net.silvertide.irons_spellbooks_pufferfish_compat.IronsSpellbooksPufferfi
 
 @EventBusSubscriber(modid = IronsSpellbooksPufferfishCompat.MODID, value = Dist.CLIENT)
 public final class InnateHudLayers {
-    private static final ResourceLocation SELECTED_LAYER_ID = ResourceLocation.fromNamespaceAndPath(
+    static final ResourceLocation ICON_ATLAS = ResourceLocation.fromNamespaceAndPath(
+            IronsSpellbooksPufferfishCompat.MODID, "textures/gui/icons.png");
+
+    private static final ResourceLocation SELECTED_SPELL_LAYER_ID = ResourceLocation.fromNamespaceAndPath(
             IronsSpellbooksPufferfishCompat.MODID, "innate_selected_spell");
     private static final ResourceLocation WHEEL_LAYER_ID = ResourceLocation.fromNamespaceAndPath(
             IronsSpellbooksPufferfishCompat.MODID, "innate_spell_wheel");
@@ -18,7 +21,7 @@ public final class InnateHudLayers {
 
     @SubscribeEvent
     static void registerGuiLayers(RegisterGuiLayersEvent event) {
-        event.registerAboveAll(SELECTED_LAYER_ID, InnateSelectedSpellOverlay.INSTANCE);
+        event.registerAboveAll(SELECTED_SPELL_LAYER_ID, InnateSelectedSpellOverlay.INSTANCE);
         event.registerAboveAll(WHEEL_LAYER_ID, InnateSpellWheelOverlay.INSTANCE);
     }
 }

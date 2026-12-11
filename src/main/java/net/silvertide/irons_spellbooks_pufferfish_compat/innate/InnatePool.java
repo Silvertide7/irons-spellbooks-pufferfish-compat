@@ -10,35 +10,38 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
-import java.util.function.Function;
+import java.util.function.Predicate;
 
 public final class InnatePool {
     private InnatePool() {}
 
     public static List<InnateSpellGrant> currentPool(ServerPlayer player) {
         return compose(
-                InnateSpellGrants.INSTANCE.grantingSkills(),
-                skill -> PuffishSkillsLookup.hasUnlocked(player, skill)
-                        ? InnateSpellGrants.INSTANCE.findForSkill(skill)
-                        : Optional.empty());
+                InnateSpellGrants.INSTANCE.grantsBySkill(),
+                skill -> PuffishSkillsLookup.hasUnlocked(player, skill));
     }
 
-    static List<InnateSpellGrant> compose(
-            Set<SkillKey> candidateSkills,
-            Function<SkillKey, Optional<InnateSpellGrant>> grantForUnlockedSkill
-    ) {
+    public static Optional<InnateSpellGrant> currentGrantFor(ServerPlayer player, ResourceLocation spellId) {
+        return InnateSpellGrants.INSTANCE.grantsBySkill().entrySet().stream()
+                .filter(grantBySkill -> grantBySkill.getValue().spell().equals(spellId))
+                .filter(grantBySkill -> PuffishSkillsLookup.hasUnlocked(player, grantBySkill.getKey()))
+                .map(Map.Entry::getValue)
+                .max(Comparator.comparingInt(InnateSpellGrant::level));
+    }
+
+    static List<InnateSpellGrant> compose(Map<SkillKey, InnateSpellGrant> grantsBySkill, Predicate<SkillKey> isUnlocked) {
         Map<ResourceLocation, InnateSpellGrant> highestGrantBySpell = new HashMap<>();
-        for (SkillKey candidateSkill : candidateSkills) {
-            grantForUnlockedSkill.apply(candidateSkill).ifPresent(grant ->
-                    highestGrantBySpell.merge(grant.spell(), grant, InnatePool::keepHigherLevel));
-        }
+        grantsBySkill.forEach((skill, grant) -> {
+            if (isUnlocked.test(skill)) {
+                highestGrantBySpell.merge(grant.spell(), grant, InnatePool::higherLevelOf);
+            }
+        });
         return highestGrantBySpell.values().stream()
                 .sorted(Comparator.comparing(grant -> grant.spell().toString()))
                 .toList();
     }
 
-    private static InnateSpellGrant keepHigherLevel(InnateSpellGrant existing, InnateSpellGrant incoming) {
-        return incoming.level() > existing.level() ? incoming : existing;
+    private static InnateSpellGrant higherLevelOf(InnateSpellGrant first, InnateSpellGrant second) {
+        return second.level() > first.level() ? second : first;
     }
 }

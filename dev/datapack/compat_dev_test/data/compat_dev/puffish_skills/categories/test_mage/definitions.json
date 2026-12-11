@@ -1,0 +1,313 @@
+{
+  "root": {
+    "title": {
+      "text": "Test Root"
+    },
+    "description": {
+      "text": "Root. Free. Take it first."
+    },
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:writable_book"
+      }
+    },
+    "cost": 0,
+    "rewards": []
+  },
+  "pyromancy_gate": {
+    "title": {
+      "text": "Gate: Pyromancy"
+    },
+    "description": {
+      "text": "Unlocks casting/inscribing §6Fireball§r. §6Fire Breath§r also needs Arcane Focus."
+    },
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:fire_charge"
+      }
+    },
+    "cost": 1,
+    "rewards": []
+  },
+  "arcane_focus": {
+    "title": {
+      "text": "Gate: Arcane Focus"
+    },
+    "description": {
+      "text": "Second requirement for §6Fire Breath§r and §bIce Block§r (rules are unioned across files)."
+    },
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:amethyst_shard"
+      }
+    },
+    "cost": 1,
+    "rewards": []
+  },
+  "cryomancy_gate": {
+    "title": {
+      "text": "Gate: Cryomancy"
+    },
+    "description": {
+      "text": "Unlocks §bCone of Cold§r and §bFrostwave§r. §bIce Block§r also needs Arcane Focus."
+    },
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:packed_ice"
+      }
+    },
+    "cost": 1,
+    "rewards": []
+  },
+  "innate_hub": {
+    "title": {
+      "text": "Innate Hub"
+    },
+    "description": {
+      "text": "Branch point for innate spells. Grants nothing."
+    },
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:nether_star"
+      }
+    },
+    "cost": 1,
+    "rewards": []
+  },
+  "respec": {
+    "title": {
+      "text": "§eRespec§r"
+    },
+    "description": {
+      "text": "Resets this whole tree. Innate spells must vanish from the wheel and badge."
+    },
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:experience_bottle"
+      }
+    },
+    "cost": 1,
+    "rewards": [
+      {
+        "type": "puffish_skills:command",
+        "data": {
+          "unlock_command": "puffish_skills skills reset @s compat_dev:test_mage"
+        }
+      }
+    ]
+  },
+  "innate_firebolt_1": {
+    "title": {
+      "text": "Innate: Firebolt I"
+    },
+    "description": {
+      "text": "Grants §6Firebolt§r level 1."
+    },
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:blaze_powder"
+      }
+    },
+    "cost": 1,
+    "rewards": []
+  },
+  "innate_firebolt_3": {
+    "title": {
+      "text": "Innate: Firebolt III"
+    },
+    "description": {
+      "text": "Upgrades Firebolt to level 3. Wheel must still show ONE Firebolt, now level 3."
+    },
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:blaze_rod"
+      }
+    },
+    "cost": 1,
+    "rewards": []
+  },
+  "innate_fireball_gated": {
+    "title": {
+      "text": "Innate: Fireball (gated)"
+    },
+    "description": {
+      "text": "Grants §6Fireball§r innately, but Fireball is also gated by Pyromancy. Casting must be BLOCKED until Pyromancy is taken."
+    },
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:fire_coral"
+      }
+    },
+    "cost": 1,
+    "rewards": []
+  },
+  "innate_magic_missile_overleveled": {
+    "title": {
+      "text": "Innate: Magic Missile Lv99"
+    },
+    "description": {
+      "text": "Grants Magic Missile at level 99. Must clamp silently to the spell max."
+    },
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:prismarine_crystals"
+      }
+    },
+    "cost": 1,
+    "rewards": []
+  },
+  "innate_frost_step": {
+    "title": {
+      "text": "Innate: Frost Step"
+    },
+    "description": {
+      "text": "Paging filler. Grants frost_step."
+    },
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:powder_snow_bucket"
+      }
+    },
+    "cost": 1,
+    "rewards": []
+  },
+  "innate_heal": {
+    "title": {
+      "text": "Innate: Heal"
+    },
+    "description": {
+      "text": "Paging filler. Grants heal."
+    },
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:golden_apple"
+      }
+    },
+    "cost": 1,
+    "rewards": []
+  },
+  "innate_teleport": {
+    "title": {
+      "text": "Innate: Teleport"
+    },
+    "description": {
+      "text": "Paging filler. Grants teleport."
+    },
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:ender_pearl"
+      }
+    },
+    "cost": 1,
+    "rewards": []
+  },
+  "innate_lightning_bolt": {
+    "title": {
+      "text": "Innate: Lightning Bolt"
+    },
+    "description": {
+      "text": "Paging filler. Grants lightning_bolt."
+    },
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:lightning_rod"
+      }
+    },
+    "cost": 1,
+    "rewards": []
+  },
+  "innate_haste": {
+    "title": {
+      "text": "Innate: Haste"
+    },
+    "description": {
+      "text": "Paging filler. Grants haste."
+    },
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:sugar"
+      }
+    },
+    "cost": 1,
+    "rewards": []
+  },
+  "innate_gust": {
+    "title": {
+      "text": "Innate: Gust"
+    },
+    "description": {
+      "text": "Paging filler. Grants gust."
+    },
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:feather"
+      }
+    },
+    "cost": 1,
+    "rewards": []
+  },
+  "innate_blood_step": {
+    "title": {
+      "text": "Innate: Blood Step"
+    },
+    "description": {
+      "text": "Paging filler. Grants blood_step."
+    },
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:redstone"
+      }
+    },
+    "cost": 1,
+    "rewards": []
+  },
+  "innate_shield": {
+    "title": {
+      "text": "Innate: Shield"
+    },
+    "description": {
+      "text": "Paging filler. Grants shield."
+    },
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:shield"
+      }
+    },
+    "cost": 1,
+    "rewards": []
+  },
+  "innate_icicle": {
+    "title": {
+      "text": "Innate: Icicle"
+    },
+    "description": {
+      "text": "Paging filler. Grants icicle."
+    },
+    "icon": {
+      "type": "item",
+      "data": {
+        "item": "minecraft:ice"
+      }
+    },
+    "cost": 1,
+    "rewards": []
+  }
+}

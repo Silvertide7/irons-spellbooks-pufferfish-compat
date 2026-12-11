@@ -1,0 +1,13 @@
+{
+  "spells": [
+    "irons_spellbooks:cone_of_cold",
+    "irons_spellbooks:frostwave",
+    "irons_spellbooks:ice_block"
+  ],
+  "requires": [
+    {
+      "category": "compat_dev:test_mage",
+      "skill": "cryomancy_gate"
+    }
+  ]
+}

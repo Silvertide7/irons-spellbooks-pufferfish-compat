@@ -1,0 +1,12 @@
+{
+  "spells": [
+    "irons_spellbooks:fire_breath",
+    "irons_spellbooks:ice_block"
+  ],
+  "requires": [
+    {
+      "category": "compat_dev:test_mage",
+      "skill": "arcane_focus"
+    }
+  ]
+}

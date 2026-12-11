@@ -1,14 +1,14 @@
 # Iron's Spellbooks ↔ Pufferfish's Skills compat
 
-NeoForge 1.21.1 mod that bridges Iron's Spells 'n Spellbooks and Pufferfish's Skills.
+NeoForge **1.21.1** mod (Java 21, ModDevGradle, Parchment) that bridges Iron's Spells 'n Spellbooks and Pufferfish's Skills. Metadata is `src/main/templates/META-INF/neoforge.mods.toml`, expanded by `generateModMetadata`. The `puffish_skills` floor is `[0.18,)` (player-targeted unlock/lock events).
 
 ## Features
 
-### 1. Skill-gated casting + inscribing (`spell_skill_requirements/`)
+### 1. Skill-gated casting + inscribing
 
 Block a spell cast OR inscription when the player has not unlocked one or more configured Pufferfish skills. The gate fires for every cast source (SPELLBOOK, SCROLL, SWORD, COMMAND, …) since all funnel through `AbstractSpell.attemptInitiateCast`, and separately for `InscribeSpellEvent` at the inscription table.
 
-**One authoring shape — a rule that groups spells with the skills they require.** Drop `data/<pack>/spell_skill_requirements/<arbitrary>.json`:
+Authoring: `data/<pack>/spell_skill_requirements/<arbitrary>.json`
 
 ```json
 {
@@ -20,125 +20,132 @@ Block a spell cast OR inscription when the player has not unlocked one or more c
 }
 ```
 
-Semantics: *every spell in `spells` requires every skill in `requires`* (AND). The file path is organizational; the spell IDs live inside the JSON. Multiple rules that name the same spell are unioned, so a spell ends up requiring the union of every rule's `requires`. No rule names a spell → no gate for it (opt-in).
+*Every spell in `spells` requires every skill in `requires`* (AND). The file path is organizational. Multiple rules naming the same spell are unioned. No rule names a spell → no gate for it (opt-in).
 
-This one format covers both directions: "one skill gates many spells" (many `spells`, one entry in `requires`) and "one spell needs many skills" (one spell, many `requires`).
+### 2. Innate spells
 
-### 2. Innate spells (`innate_spells/`)
+Unlocking a configured Pufferfish skill grants innate access to a spell — castable from a keybind with no spellbook, sword, or scroll. Casts still consume mana and respect cooldown (`CastSource.SPELLBOOK`) and still flow through `SpellPreCastEvent`, so the gate from feature 1 composes naturally.
 
-Unlocking a configured Pufferfish skill grants the player innate access to a spell — castable from a keybind with no spellbook, sword, or scroll required. Casts still consume mana and respect cooldown (`CastSource.SPELLBOOK`), and they still flow through `SpellPreCastEvent`, so the gate from feature 1 composes naturally.
+Authoring: `data/<pack>/innate_spells/<arbitrary>.json` → `{"category": "<cat>", "skill": "<skill_id>", "spell": "<spell_id>", "level": 2}` (`level` optional, default 1).
 
-**Upgrading via chain-of-nodes.** Pufferfish nodes are binary (taken / not taken) — there is no per-node "rank up" concept. To let a player level up a spell, add multiple skill nodes each granting the same `spell` at progressively higher `level`, chained via `connections.json`:
+**Upgrading via chain-of-nodes.** Pufferfish nodes are binary. To level a spell, add several skill nodes granting the same `spell` at rising `level`, chained via `connections.json`. `InnatePool.compose` dedupes by spell id and keeps the **highest** level, so the player sees one entry.
 
-```
-[innate_firebolt   level 1]  →  [innate_firebolt_2  level 2]  →  [innate_firebolt_3  level 3]
-```
+**Keybinds** (rebindable, chosen to avoid ISS defaults):
+- **Hold `C`** — open the innate spell wheel; release to select the hovered spell.
+- **`X`** — cast the selected spell (once per press; holding does not repeat).
+- **Hold `Z` + scroll** — cycle the selection.
+- **Toggle wheel** — unbound by default.
+- **Cast innate slot 1–9** — unbound by default; cast the spell bound to that slot (only while the wheel is closed; does not change the selected spell).
 
-`InnatePool.compose` deduplicates by spell ID and keeps the **highest** level grant. So a player who has unlocked all three skills sees only one Firebolt entry in their pool — at level 3. The lower-level definitions are still useful: they fence the chain (you have to take level 1 to be able to take level 2) and they specify the unlock cost per rank.
+**The wheel.** There is exactly one wheel. It shows 8 spells per page (`InnateWheelPaging.SPELLS_PER_PAGE`); scroll while it is open to flip pages (wraps; a `< 1 / 3 >` indicator sits under the ring). It opens on the page holding the selected spell. Hovering a wedge highlights it; with the cursor in the centre dead zone nothing is hovered and the selected spell (if on this page) is shown instead. Releasing the hold key, pressing toggle, or clicking selects the hovered spell. Opening a screen (Esc, inventory, chat), F1, or becoming a spectator closes the wheel **without** changing the selection.
 
-Default keybinds (rebindable, chosen to avoid Iron's Spellbooks defaults):
-- **Hold `C`** — opens the innate spell wheel (radial menu); release to commit the highlighted spell as the new selection.
-- **`X`** — casts the currently selected spell.
-- **Hold `Z` + scroll** — cycle through innate spells.
-- Toggle-wheel keybind is registered but unbound by default.
+**Slot bindings.** With the wheel open, hover a spell on any page and press hotbar key 1–9 to bind it to that slot (same key again clears; a spell lives in at most one slot). Bindings are stored by spell id in the client config (`[InnateSlots] slotSpells`), so they survive pool changes and are shared across worlds. The wheel draws the slot number on each bound icon.
 
-A small badge to the left of the hotbar shows only the *currently selected* innate spell (slot frame + spell icon, drawn from the mod's `icons.png` atlas). Position is set by `selectedXOffset` / `selectedYOffset` in `config/irons_spellbooks_pufferfish_compat-client.toml`; display mode is `Always` / `Contextual` (fades in on selection-change/cast) / `Never`. The wheel keeps the multi-spell radial layout — only the always-on indicator changed.
+**Badge.** A single slot left of the offhand slot shows the selected innate spell. Client config (`config/irons_spellbooks_pufferfish_compat-client.toml`): `[SelectedInnateSpell] display` (`ALWAYS` / `CONTEXTUAL` = shown for a few seconds after a change/cast then fades out / `NEVER`; case-insensitive), `xOffset`, `yOffset`; `[InnateWheel] ignoreGuiScale`, `ignoreGuiScaleSizeMultiplier` (0.1–10).
 
 ### Planned (not implemented yet)
 
 - Skill node reward that grants `+N` to a skill when a spell is cast.
 
-## How feature 1 (the gate) works
+## How the gate works
 
-1. `SpellPreCastEvent` (cancellable, all cast sources) and `InscribeSpellEvent` (cancellable, inscription table) fire server-side.
-2. Both gates call `SkillGateEvaluator.collectRequiredSkills(spellId)`, which returns `SpellSkillRequirements.INSTANCE.requiredSkillsFor(spellId)` — the union of every rule's `requires` for that spell.
-3. For each `SkillKey` in the set, `PuffishSkillsLookup.hasUnlocked(player, skillKey)` asks Pufferfish.
-4. First unmet skill → `event.setCanceled(true)` + action-bar message. All satisfied → cast/inscribe proceeds.
+1. `SpellPreCastEvent` and `InscribeSpellEvent` (both `ICancellableEvent`) fire server-side → `SpellCastGate` / `SpellInscribeGate`.
+2. Both call `SkillGateEvaluator.cancelIfMissingRequiredSkill(event, player, spellId, denialKey)`, which reads `SpellSkillRequirements.INSTANCE.requiredSkillsFor(spellId)`.
+3. Any required skill for which `PuffishSkillsLookup.hasUnlocked` is false → event canceled + action-bar message.
 
-## How feature 2 (innate spells) works
+## How innate spells work
 
-Server side:
+Server:
 
-1. `InnateSpellGrants` (datapack reload listener) holds a `Map<SkillKey, InnateSpellGrant>` parsed from `innate_spells/*.json`.
-2. `InnateSyncBootstrap` recomputes a player's pool and pushes `InnatePoolPayload` only when the pool changes (value equality against the last snapshot sent). It recomputes on two triggers: Pufferfish's `SkillsAPI` unlock/lock events — targeted to the affected player (the event carries the `ServerPlayer`) and gated to skills that actually grant an innate spell (`InnateSpellGrants.grantingSkills().contains(skillKey)`), so unrelated skill changes cost nothing; and `OnDatapackSyncEvent`, which fires on login (syncs the joining player) and on `/reload` (resyncs all online players, catching innate-grant datapack edits). A respec is covered because Pufferfish's `resetSkills` now emits a lock event per skill it locks.
-3. The client press of the cast keybind sends a `CastInnatePayload(spellId)`. The server re-derives the pool (authoritative), confirms the requested spell is in it, and calls `AbstractSpell.attemptInitiateCast(ItemStack.EMPTY, level, world, player, CastSource.SPELLBOOK, true, "innate")` with the level clamped to the spell's range.
+1. `InnateSpellGrants` (reload listener) holds `Map<SkillKey, InnateSpellGrant>`. Files with `level < 1` are skipped; grants naming a spell missing from the ISS registry are dropped at reload. Both log a warning.
+2. `InnatePool.currentPool(player)` = grants whose skill is unlocked, deduped by spell (highest level), sorted by spell id.
+3. `InnatePoolSync` pushes `InnatePoolPayload` only when a player's pool differs from the last one sent. Triggers: Pufferfish `SkillsAPI` unlock/lock events (player-targeted, ignored unless the skill grants an innate spell); `OnDatapackSyncEvent` (login → that player; `/reload` → everyone); `PlayerRespawnEvent` (Pufferfish's erase-on-death and `importPlayerData` change skills without firing lock events). The Pufferfish listeners are registered inside `FMLCommonSetupEvent.enqueueWork`, because Pufferfish stores them in a plain `ArrayList` and mod constructors run on parallel loading threads.
+4. `CastInnatePayload(spellId)` → `InnateSpellCaster.castIfGranted`: ignores spectators and dead players, looks up the highest-level grant for that spell among the player's unlocked skills (`InnatePool.currentGrantFor`, authoritative), then `attemptInitiateCast(ItemStack.EMPTY, level, world, player, CastSource.SPELLBOOK, true, "innate")` with the level clamped to the spell's `[min, max]`.
 
-Client side:
+Client (everything runs on the client main thread; no synchronization):
 
-1. `InnatePayloadHandler` updates `ClientInnateState` on every pool sync.
-2. `InnateKeybinds` registers four `KeyMapping`s (`OPEN_WHEEL` hold, `TOGGLE_WHEEL`, `CAST_INNATE`, `SCROLL_CYCLE_MODIFIER` hold).
-3. `InnateInputHandler` (`ClientTickEvent.Post` + `InputEvent.MouseScrollingEvent`) handles all of it: drains cast clicks → sends packet, hold-to-open + release-to-commit on the wheel key, scroll-while-modifier cycles selection, toggle key flips the wheel.
-4. `InnateHudLayers` (`RegisterGuiLayersEvent`) registers two overlays above all vanilla layers:
-   - `InnateSelectedSpellOverlay` — single-slot badge for the currently selected innate spell (slot frame + spell icon + selected-outline ring, blitted from `icons.png`). Default position is the slot immediately left of the offhand slot; configurable via `selectedXOffset` / `selectedYOffset`.
-   - `InnateSpellWheelOverlay` — radial menu with mouse-cursor wedge selection, spell info text (name, level, mana, unique effects). Ported from `SpellWheelOverlay`. Mouse is released on open and re-grabbed on close.
-
-The atlas at `assets/irons_spellbooks_pufferfish_compat/textures/gui/icons.png` is a verbatim copy of ISS's `icons.png` (CC-BY-4.0, see CREDITS.md). The cooldown overlay on the wheel is **not** ported because read APIs for `ClientMagicData.getCooldownPercent` live outside the `:api` classifier.
-
-Why purely event-driven (no poll)? Pufferfish 0.18.0+ fires `SkillUnlock`/`SkillLock` as `(ServerPlayer player, ResourceLocation category, String skill)` and `resetSkills` emits a lock event per skill it locks, so the events are both player-targeted and complete — a respec arrives as a burst of lock events, each correctly attributed. We react only to the affected player, and only when the changed skill grants an innate spell, so the per-event cost is O(1)-ish (a `Set.contains`) and recompute happens just for the one player. `OnDatapackSyncEvent` covers login and `/reload`. The `puffish_skills` floor in `neoforge.mods.toml` is set to `[0.18,)` so older Pufferfish loads are rejected cleanly at the load screen rather than crashing on the first event.
+1. `InnatePayloadHandler` → `ClientInnateState.replacePool`; the selection follows the selected spell id across resyncs.
+2. `InnateInputHandler` — `ClientTickEvent.Pre`: `InnateSpellWheelOverlay.closeIfInterrupted()` runs first (the wheel's open/close state advances on ticks, never in `render`, so it can't get stuck if a frame isn't drawn); then, while the wheel is open, hotbar keys 1–9 bind the hovered spell and their clicks are consumed before vanilla's `handleKeybinds`, so the hotbar doesn't switch. `ClientTickEvent.Post`: cast key, slot keys and toggle key act once per press (`PressEdgeDetector`), hold key opens/closes the wheel, badge reveal timer ticks. `MouseScrollingEvent`: page flip when the wheel is open, else selection cycling while the modifier is held. `ClientPlayerNetworkEvent.LoggingOut`: closes the wheel and clears the pool.
+3. `InnateHudLayers` (`RegisterGuiLayersEvent`) registers `InnateSelectedSpellOverlay` (badge) and `InnateSpellWheelOverlay` (wheel) above all vanilla layers. Both are MIT ports of ISS overlays; the wheel's cooldown overlay is not ported because `ClientMagicData` lives outside the `:api` classifier.
 
 ## Architecture
 
 ```
-IronsSpellbooksPufferfishCompat   bootstrap; registers reload listeners
+IronsSpellbooksPufferfishCompat   bootstrap: client config, reload listeners, Pufferfish listener registration
 
-requirement/SpellSkillRequirement      record: (spells: List<ResourceLocation>, requiredSkills: List<SkillKey>) + Codec
-requirement/SpellSkillRequirements     SimpleJsonResourceReloadListener at spell_skill_requirements/; fans each rule out into Map<spell, Set<SkillKey>> (union across rules)
+skills/SkillKey                   record (category, skill) + Codec
+skills/PuffishSkillsLookup        the Pufferfish read boundary: hasUnlocked(player, SkillKey); unknown skills count as locked and warn once per reload
+skills/InnatePoolSync             server → client pool sync, diff-gated; registers the Pufferfish unlock/lock listeners
 
-skills/SkillKey                  record: (category: ResourceLocation, skill: String) + Codec
-innate/InnateSpellGrant          record: (spell, level) + Codec + StreamCodec
-innate/InnateSpellGrants         SimpleJsonResourceReloadListener at innate_spells/, keyed by SkillKey
-innate/InnatePool                composes a ServerPlayer's current pool from grants + Pufferfish state; dedupes by spell, keeps highest level
+spells/SpellLookup                the ISS registry boundary: resolve(spellId), castableLevel(spell, level)
 
-skills/PuffishSkillsLookup       isolates Pufferfish API: hasUnlocked(player, SkillKey)
-skills/InnateSyncBootstrap       pool sync to clients: player-targeted SkillsAPI unlock/lock events (gated to granting skills) + OnDatapackSyncEvent (login + /reload), diff-gated
+requirement/SpellSkillRequirement   record (spells, requiredSkills) + Codec
+requirement/SpellSkillRequirements  reload listener at spell_skill_requirements/ → Map<spell, Set<SkillKey>> (union across rules)
 
-cast/SkillGateEvaluator          shared gate logic; owns collectRequiredSkills + blockIfMissingRequiredSkill
-cast/SpellCastGate               SpellPreCastEvent handler (the cast gate); delegates to SkillGateEvaluator
-cast/SpellInscribeGate           InscribeSpellEvent handler (the inscribe gate); delegates to SkillGateEvaluator
-cast/InnateSpellCaster           server-side: attemptInitiateCast with ItemStack.EMPTY; clamps grant level to the spell's range
+innate/InnateSpellGrant           record (spell, level) + StreamCodec
+innate/InnateSpellGrants          reload listener at innate_spells/ → Map<SkillKey, InnateSpellGrant>
+innate/InnatePool                 currentPool (compose: dedupe by spell, keep highest level, sort) and currentGrantFor(player, spell)
 
-network/CastInnatePayload        C→S: cast the named spell (server re-derives the authoritative pool)
-network/InnatePoolPayload        S→C: full pool snapshot
-network/CompatPayloads           payload registration on the MOD bus
+cast/SkillGateEvaluator           cancelIfMissingRequiredSkill — shared by both gates
+cast/SpellCastGate                SpellPreCastEvent handler
+cast/SpellInscribeGate            InscribeSpellEvent handler
+cast/InnateSpellCaster            castIfGranted — server-validated innate cast
 
-client/ClientInnateState         volatile pool + selected index (cycleBy, setSelectedIndex)
-client/InnateKeybinds            four KeyMappings (open/toggle wheel, cast, scroll modifier)
-client/InnateInputHandler        keybinds + mouse-scroll routing
-client/InnatePayloadHandler      client-side pool sync entry point
+network/CastInnatePayload         C→S: cast this spell id
+network/InnatePoolPayload         S→C: full pool snapshot
+network/CompatPayloads            RegisterPayloadHandlersEvent; handlers run on the main thread (registrar default)
 
-config/InnateHudDisplay          enum (Always | Contextual | Never)
-client/hud/InnateSelectedSpellOverlay  single-slot badge for the currently selected innate spell
-client/hud/InnateSpellWheelOverlay  radial wheel (port of SpellWheelOverlay)
-client/hud/InnateHudLayers       RegisterGuiLayersEvent — registers both overlays
+config/ClientConfig               ModConfigSpec (badge, wheel, slot bindings) + INNATE_SLOT_COUNT
+config/InnateHudDisplay           ALWAYS | CONTEXTUAL | NEVER
 
-config/ClientConfig              ModConfigSpec: HUD_DISPLAY, SELECTED_X/Y_OFFSET, WHEEL_SCALE, WHEEL_CONSISTENT_SIZE
+client/ClientInnateState          pool + selected index: replacePool, selectSpell, cycleNext/cyclePrevious, containsSpell
+client/InnateWheelPaging          pure page math (page count, wrap, slice, index-on-page)
+client/InnateSlotAssignments      slot ↔ spell-id bindings persisted in ClientConfig.SLOT_SPELLS
+client/PressEdgeDetector          one-shot key press detection (ignores OS key repeat, catches sub-tick taps)
+client/InnateKeybinds             KeyMappings: open/toggle wheel, cast, scroll modifier, 9 cast slots
+client/InnateInputHandler         all key/scroll/logout handling
+client/InnatePayloadHandler       client entry point for pool sync
+client/hud/InnateHudLayers        layer registration + shared icon atlas location
+client/hud/InnateSelectedSpellOverlay  badge
+client/hud/InnateSpellWheelOverlay     paged radial wheel
 ```
 
-Asset & code attribution lives in `CREDITS.md`. `assets/.../textures/gui/icons.png` is a verbatim CC-BY-4.0 copy of ISS's atlas; the two overlay classes and `InnateBarLayout` are MIT-licensed ports of ISS source code.
-
-Each cross-mod call lives in exactly one class: Iron's Spellbooks goes through `SpellCastGate` and `InnateSpellCaster`; Pufferfish goes through `PuffishSkillsLookup` and `InnatePool`. The blast radius of upstream API churn is contained.
+Asset & code attribution lives in `CREDITS.md`. `assets/.../textures/gui/icons.png` is a verbatim CC-BY-4.0 copy of ISS's atlas.
 
 ## Build & run
 
 - `./gradlew build` — compile + test.
-- `./gradlew test` — JUnit tests only (codec, requirement store, pool composition).
-- `./gradlew runClient` — launches the dev client (requires Iron's Spellbooks + Pufferfish + their deps in `run/mods/` for live testing; the `compileOnly` deps alone don't make a runnable client).
+- `./gradlew test` — JUnit only. Pure-JVM: no Minecraft bootstrap, so only test classes that avoid registries, rendering, and config values.
+- `./gradlew runClient` — dev client; ISS, Pufferfish and their deps come from the `localRuntime` configuration.
+- `./gradlew installDevDatapack` — syncs the dev-only test pack `dev/datapack/compat_dev_test/` into every world under `run/saves/` and `run/world/` (create a world first). It adds a 100-point Pufferfish tree `compat_dev:test_mage` covering both gates, chained/over-levelled/gated innate grants, 12 castable innate spells (two wheel pages), and one invalid file per load-time warning. `dev/datapack/README.md` is the in-game test checklist with the expected log lines. `dev/` is outside `src/`, so it never ships; `DevDatapackRequirementsTest` / `DevDatapackInnateSpellsTest` parse it during `build` so the pack can't rot. When you change a datapack format or a warning message, update the pack, its tests and the README checklist together.
 
 ## Project conventions
 
-- **Fail closed when a requirement is set.** If a mapping references a missing skill / category / spell, the cast is blocked and a warning is logged — typos in datapack files surface immediately.
-- **One mod boundary, one class.** Iron's Spellbooks calls live in `cast/`, Pufferfish calls in `skills/` and `innate/InnatePool`. Keeps the blast radius of API churn contained.
-- **Records for data; codecs live next to the record.**
-- **Pure logic is package-private and directly testable** (`SpellSkillRequirements.parseAll`, `InnateSpellGrants.parseAll`, `InnatePool.compose`). The reload listener and Pufferfish/Minecraft-bound parts stay thin shells around them.
+- **Fail closed on skills, loud on everything else.** A rule or grant referencing a missing Pufferfish skill/category treats it as locked (cast blocked, grant withheld) and warns once per reload. Malformed files, empty `spells`/`requires`, `level < 1`, and unknown spell ids are skipped with a warning at reload. A skipped rule gates nothing — check the log after editing a datapack.
+- **Narrow mod boundaries.** Pufferfish is touched only in `skills/`. ISS is touched in `spells/SpellLookup` (registry), `cast/` (events + `attemptInitiateCast`), and the two `client/hud` overlays (icons, names, mana, `Utils.getAngle`).
+- **Client code stays client-only.** `client/` is reached from common code only through the S2C payload handler or `Dist.CLIENT` subscribers. `config/ClientConfig` loads on dedicated servers, so it must not reference `client/` classes.
+- **The server is authoritative for casts.** Never trust the client's pool; `castIfGranted` checks the player's unlocked skills itself.
+- **`render` only draws.** Wheel state changes (open, close, page) happen in tick or input handlers; `render` computes the hovered spell and draws. Queue-then-blit order matters: wedges go through the buffer source and must be `flush()`ed before icons are blitted.
+- **Records for data; codecs next to the record.**
+- **Pure logic is package-private and directly tested** (`SpellSkillRequirements.parseAll`, `InnateSpellGrants.parseAll`, `InnatePool.compose`, `ClientInnateState`, `InnateWheelPaging`, `PressEdgeDetector`, the list overloads of `InnateSlotAssignments`). Minecraft/NeoForge-bound shells stay thin.
 - **No backwards-compat shims** for code that's never shipped.
+
+## Gotchas
+
+- **Codec range checks don't reject through `resultOrPartial`.** `Codec.intRange(...)` on the `level` field still yields a usable partial result, so an out-of-range level slips through. Validate explicitly after parsing (`InnateSpellGrants.hasValidLevel`); `rejectsLevelBelowOne` guards this.
+- **`KeyMapping.click` fires on OS key repeat.** Using bare `consumeClick` for an action key makes a held key re-trigger; for casts that restarts and cancels long casts in a loop. Action keys go through `PressEdgeDetector` (a click counts only if the key wasn't already down last tick).
+- **Keys sharing a physical key all get clicked.** That is why slot *binding* uses only the hotbar keys and the cast-slot keys do nothing while the wheel is open; otherwise a slot key bound to the same key as hotbar N would bind and then clear in one press.
+- **Slot lists are re-padded to `INNATE_SLOT_COUNT` on every read**, so a hand-edited `slotSpells` list of the wrong length is harmless.
+- **The wheel is a HUD layer, not a `Screen`.** It releases the mouse on open and only re-grabs when no screen is open (`MouseHandler.grabMouse` calls `setScreen(null)`, which would close a screen opened over the wheel). It receives no click events; a click re-grabs the mouse, which the wheel treats as "select hovered" (and it discards the queued use-item click so a right-click select doesn't also place a block).
+- **The dead zone is in window pixels**, the ring in GUI units, so the dead zone shrinks relative to the wheel at high GUI scale (inherited from ISS).
 
 ## Composition gotcha
 
-If a spell is BOTH in `spell_skill_requirements/` AND granted by an entry in `innate_spells/`, the gate still runs. A player who innately unlocked the spell via skill A but the gate requires skill B will still be blocked. If you want innate-access to imply gate-satisfied, either point the requirement rule at the same skill that grants it, or rely solely on the gate (the absence of a grant just means the spell needs a spellbook to ignite).
+If a spell is BOTH in `spell_skill_requirements/` AND granted by `innate_spells/`, the gate still runs. A player granted the spell via skill A but gated on skill B is still blocked. Point the requirement rule at the granting skill if innate access should imply gate-satisfied.
 
 ## Reference
 
-`claude_reference/REFERENCE.md` has the minimum slice of both upstream APIs we actually call (event signature, cast entry point, registry lookups, payload registration, Maven coords). Full extracted jars sit under `claude_reference/extracted/`.
+`claude_reference/` is gitignored and local-only. `REFERENCE.md` has the slice of both upstream APIs we call. `extracted/` holds ISS 1.21.1-3.15.6 `:api` and Pufferfish **0.17.3** — older than the 0.18 floor, so its unlock/lock event signatures lack the `ServerPlayer` argument we compile against; check the Gradle-cache jar for Pufferfish signatures.
 
 ---
 

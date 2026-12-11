@@ -111,4 +111,19 @@ class SpellSkillRequirementsTest {
         assertEquals(1, parsed.size());
         assertTrue(parsed.containsKey(ResourceLocation.parse("irons_spellbooks:fireball")));
     }
+
+    @Test
+    void skipsRulesWithEmptySpellsOrRequires() {
+        Map<ResourceLocation, JsonElement> raw = new HashMap<>();
+        raw.put(ResourceLocation.parse("example_pack:no_requires"),
+                JsonParser.parseString("""
+                        {"spells": ["irons_spellbooks:fire_arrow"], "requires": []}
+                        """));
+        raw.put(ResourceLocation.parse("example_pack:no_spells"),
+                JsonParser.parseString("""
+                        {"spells": [], "requires": [{"category": "example_pack:magic", "skill": "pyromancy"}]}
+                        """));
+
+        assertTrue(SpellSkillRequirements.parseAll(raw).isEmpty());
+    }
 }

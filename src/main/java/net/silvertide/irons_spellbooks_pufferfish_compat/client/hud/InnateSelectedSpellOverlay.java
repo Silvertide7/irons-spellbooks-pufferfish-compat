@@ -6,24 +6,20 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.LayeredDraw;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.player.Player;
-import net.silvertide.irons_spellbooks_pufferfish_compat.IronsSpellbooksPufferfishCompat;
 import net.silvertide.irons_spellbooks_pufferfish_compat.client.ClientInnateState;
 import net.silvertide.irons_spellbooks_pufferfish_compat.config.ClientConfig;
 import net.silvertide.irons_spellbooks_pufferfish_compat.config.InnateHudDisplay;
-import net.silvertide.irons_spellbooks_pufferfish_compat.innate.InnateSpellGrant;
-import net.silvertide.irons_spellbooks_pufferfish_compat.innate.InnateSpells;
+import net.silvertide.irons_spellbooks_pufferfish_compat.spells.SpellLookup;
 
 import java.util.Optional;
 
 public final class InnateSelectedSpellOverlay implements LayeredDraw.Layer {
     public static final InnateSelectedSpellOverlay INSTANCE = new InnateSelectedSpellOverlay();
-    public static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(
-            IronsSpellbooksPufferfishCompat.MODID, "textures/gui/icons.png");
 
-    public static final int CONTEXTUAL_FADE_WAIT_TICKS = 80;
+    private static final int CONTEXTUAL_REVEAL_TICKS = 80;
+    private static final float FADE_OUT_DURATION_TICKS = 20f;
+    private static final float OPAQUE = 1f;
 
     private static final int SPRITE_SIZE = 22;
     private static final int ICON_INNER_OFFSET = 3;
@@ -37,24 +33,21 @@ public final class InnateSelectedSpellOverlay implements LayeredDraw.Layer {
     private static final int OFFHAND_SLOT_WIDTH = 29;
     private static final int HOTBAR_PIXEL_HEIGHT = 22;
     private static final int GAP_FROM_OFFHAND_SLOT = 2;
-    private static final float ALPHA_FADE_DENOMINATOR = 20f;
 
-    private int contextualFadeoutTicksRemaining;
-    private int lastTickSeen;
-    private float alpha = 1f;
+    private int contextualRevealTicksRemaining;
 
     private InnateSelectedSpellOverlay() {}
 
     public static void reveal() {
-        if (ClientConfig.HUD_DISPLAY.get() == InnateHudDisplay.Contextual) {
-            INSTANCE.contextualFadeoutTicksRemaining = CONTEXTUAL_FADE_WAIT_TICKS;
-        }
+        revealForAtLeast(CONTEXTUAL_REVEAL_TICKS);
     }
 
-    public static void revealForTicks(int ticks) {
-        if (ClientConfig.HUD_DISPLAY.get() == InnateHudDisplay.Contextual) {
-            INSTANCE.contextualFadeoutTicksRemaining = ticks;
-        }
+    public static void revealForAtLeast(int ticks) {
+        INSTANCE.contextualRevealTicksRemaining = Math.max(INSTANCE.contextualRevealTicksRemaining, ticks);
+    }
+
+    public static void tickContextualReveal() {
+        if (INSTANCE.contextualRevealTicksRemaining > 0) INSTANCE.contextualRevealTicksRemaining--;
     }
 
     @Override
@@ -62,56 +55,34 @@ public final class InnateSelectedSpellOverlay implements LayeredDraw.Layer {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.options.hideGui || minecraft.player == null || minecraft.player.isSpectator()) return;
 
-        InnateHudDisplay displayMode = ClientConfig.HUD_DISPLAY.get();
-        if (displayMode == InnateHudDisplay.Never) return;
+        float alpha = alphaFor(ClientConfig.SELECTED_SPELL_DISPLAY.get());
+        if (alpha <= 0f) return;
 
-        if (displayMode == InnateHudDisplay.Contextual) {
-            advanceFadeTimer(minecraft.player);
-            if (contextualFadeoutTicksRemaining <= 0) return;
-        } else {
-            alpha = 1f;
-        }
+        Optional<AbstractSpell> selectedSpell = ClientInnateState.selectedGrant()
+                .flatMap(grant -> SpellLookup.resolve(grant.spell()));
+        if (selectedSpell.isEmpty()) return;
 
-        Optional<InnateSpellGrant> selectedGrant = ClientInnateState.selectedGrant();
-        if (selectedGrant.isEmpty()) return;
+        int offhandSlotLeftEdge = graphics.guiWidth() / 2 - HOTBAR_HALF_WIDTH - OFFHAND_SLOT_WIDTH;
+        int x = offhandSlotLeftEdge - SPRITE_SIZE - GAP_FROM_OFFHAND_SLOT + ClientConfig.SELECTED_SPELL_X_OFFSET.get();
+        int y = graphics.guiHeight() - HOTBAR_PIXEL_HEIGHT + ClientConfig.SELECTED_SPELL_Y_OFFSET.get();
 
-        Optional<AbstractSpell> resolvedSpell = InnateSpells.resolve(selectedGrant.get().spell());
-        if (resolvedSpell.isEmpty()) return;
-        AbstractSpell spell = resolvedSpell.get();
-
-        int screenWidth = graphics.guiWidth();
-        int screenHeight = graphics.guiHeight();
-        int offhandSlotLeftEdge = screenWidth / 2 - HOTBAR_HALF_WIDTH - OFFHAND_SLOT_WIDTH;
-        int defaultX = offhandSlotLeftEdge - SPRITE_SIZE - GAP_FROM_OFFHAND_SLOT;
-        int defaultY = screenHeight - HOTBAR_PIXEL_HEIGHT;
-        int x = defaultX + ClientConfig.SELECTED_X_OFFSET.get();
-        int y = defaultY + ClientConfig.SELECTED_Y_OFFSET.get();
-
-        prepTranslucency();
-        graphics.blit(TEXTURE, x, y, SLOT_BORDER_U, SLOT_BORDER_V, SPRITE_SIZE, SPRITE_SIZE);
-        graphics.blit(spell.getSpellIconResource(),
-                x + ICON_INNER_OFFSET, y + ICON_INNER_OFFSET,
-                0, 0, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE);
-        graphics.blit(TEXTURE, x, y, SELECTED_OUTLINE_U, SELECTED_OUTLINE_V, SPRITE_SIZE, SPRITE_SIZE);
-        flushTranslucency();
-    }
-
-    private void advanceFadeTimer(Player player) {
-        if (lastTickSeen != player.tickCount) {
-            lastTickSeen = player.tickCount;
-            if (contextualFadeoutTicksRemaining > 0) contextualFadeoutTicksRemaining--;
-        }
-        alpha = Mth.clamp(contextualFadeoutTicksRemaining / ALPHA_FADE_DENOMINATOR, 0f, 1f);
-    }
-
-    private void prepTranslucency() {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
-        RenderSystem.setShaderColor(1f, 1f, 1f, alpha);
+        graphics.setColor(OPAQUE, OPAQUE, OPAQUE, alpha);
+        graphics.blit(InnateHudLayers.ICON_ATLAS, x, y, SLOT_BORDER_U, SLOT_BORDER_V, SPRITE_SIZE, SPRITE_SIZE);
+        graphics.blit(selectedSpell.get().getSpellIconResource(),
+                x + ICON_INNER_OFFSET, y + ICON_INNER_OFFSET,
+                0, 0, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE);
+        graphics.blit(InnateHudLayers.ICON_ATLAS, x, y, SELECTED_OUTLINE_U, SELECTED_OUTLINE_V, SPRITE_SIZE, SPRITE_SIZE);
+        graphics.setColor(OPAQUE, OPAQUE, OPAQUE, OPAQUE);
+        RenderSystem.disableBlend();
     }
 
-    private void flushTranslucency() {
-        RenderSystem.disableBlend();
-        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+    private float alphaFor(InnateHudDisplay displayMode) {
+        return switch (displayMode) {
+            case ALWAYS -> OPAQUE;
+            case CONTEXTUAL -> Mth.clamp(contextualRevealTicksRemaining / FADE_OUT_DURATION_TICKS, 0f, OPAQUE);
+            case NEVER -> 0f;
+        };
     }
 }

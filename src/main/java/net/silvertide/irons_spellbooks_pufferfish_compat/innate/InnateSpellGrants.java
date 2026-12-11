@@ -11,14 +11,14 @@ import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.silvertide.irons_spellbooks_pufferfish_compat.IronsSpellbooksPufferfishCompat;
 import net.silvertide.irons_spellbooks_pufferfish_compat.skills.SkillKey;
+import net.silvertide.irons_spellbooks_pufferfish_compat.spells.SpellLookup;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
+import java.util.stream.Collectors;
 
 public final class InnateSpellGrants extends SimpleJsonResourceReloadListener {
-    public static final String DATAPACK_DIRECTORY = "innate_spells";
+    private static final String DATAPACK_DIRECTORY = "innate_spells";
     public static final InnateSpellGrants INSTANCE = new InnateSpellGrants();
 
     private record InnateSpellGrantFile(
@@ -40,15 +40,20 @@ public final class InnateSpellGrants extends SimpleJsonResourceReloadListener {
 
     @Override
     protected void apply(Map<ResourceLocation, JsonElement> rawEntries, ResourceManager resourceManager, ProfilerFiller profiler) {
-        grantsBySkill = parseAll(rawEntries);
+        grantsBySkill = parseAll(rawEntries).entrySet().stream()
+                .filter(entry -> isKnownSpellOrWarn(entry.getKey(), entry.getValue()))
+                .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
-    public Optional<InnateSpellGrant> findForSkill(SkillKey skillKey) {
-        return Optional.ofNullable(grantsBySkill.get(skillKey));
+    public Map<SkillKey, InnateSpellGrant> grantsBySkill() {
+        return grantsBySkill;
     }
 
-    public Set<SkillKey> grantingSkills() {
-        return grantsBySkill.keySet();
+    private static boolean isKnownSpellOrWarn(SkillKey skillKey, InnateSpellGrant grant) {
+        if (SpellLookup.resolve(grant.spell()).isPresent()) return true;
+        IronsSpellbooksPufferfishCompat.LOGGER.warn(
+                "Dropping innate_spells grant for skill {}: unknown spell '{}'", skillKey, grant.spell());
+        return false;
     }
 
     static Map<SkillKey, InnateSpellGrant> parseAll(Map<ResourceLocation, JsonElement> rawEntries) {
@@ -58,6 +63,7 @@ public final class InnateSpellGrants extends SimpleJsonResourceReloadListener {
             InnateSpellGrantFile.CODEC.parse(JsonOps.INSTANCE, entry.getValue())
                     .resultOrPartial(error -> IronsSpellbooksPufferfishCompat.LOGGER.warn(
                             "Skipping malformed innate_spell file {}: {}", fileId, error))
+                    .filter(file -> hasValidLevel(file, fileId))
                     .ifPresent(file -> {
                         SkillKey skillKey = new SkillKey(file.category(), file.skill());
                         InnateSpellGrant grant = new InnateSpellGrant(file.spell(), file.level());
@@ -70,5 +76,12 @@ public final class InnateSpellGrants extends SimpleJsonResourceReloadListener {
                     });
         }
         return Map.copyOf(parsed);
+    }
+
+    private static boolean hasValidLevel(InnateSpellGrantFile file, ResourceLocation fileId) {
+        if (file.level() >= InnateSpellGrant.MIN_LEVEL) return true;
+        IronsSpellbooksPufferfishCompat.LOGGER.warn(
+                "Skipping innate_spell file {}: level {} is below {}", fileId, file.level(), InnateSpellGrant.MIN_LEVEL);
+        return false;
     }
 }

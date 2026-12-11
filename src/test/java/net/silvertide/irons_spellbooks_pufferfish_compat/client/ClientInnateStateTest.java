@@ -23,13 +23,12 @@ class ClientInnateStateTest {
     @BeforeEach
     void resetClientState() {
         ClientInnateState.replacePool(List.of());
-        ClientInnateState.setSelectedIndex(0);
     }
 
     @Test
     void cycleNextWrapsAroundToZero() {
         ClientInnateState.replacePool(List.of(FIREBALL, ICEBALL, LIGHTNING));
-        ClientInnateState.setSelectedIndex(2);
+        ClientInnateState.selectSpell(LIGHTNING.spell());
         ClientInnateState.cycleNext();
         assertEquals(0, ClientInnateState.selectedIndex());
     }
@@ -37,7 +36,7 @@ class ClientInnateStateTest {
     @Test
     void cyclePreviousWrapsAroundFromZeroToEnd() {
         ClientInnateState.replacePool(List.of(FIREBALL, ICEBALL, LIGHTNING));
-        ClientInnateState.setSelectedIndex(0);
+        ClientInnateState.selectSpell(FIREBALL.spell());
         ClientInnateState.cyclePrevious();
         assertEquals(2, ClientInnateState.selectedIndex());
     }
@@ -54,7 +53,7 @@ class ClientInnateStateTest {
     @Test
     void replacePoolFallsBackToZeroWhenSelectedSpellRemoved() {
         ClientInnateState.replacePool(List.of(FIREBALL, ICEBALL, LIGHTNING));
-        ClientInnateState.setSelectedIndex(2);
+        ClientInnateState.selectSpell(LIGHTNING.spell());
         ClientInnateState.replacePool(List.of(FIREBALL));
         assertEquals(0, ClientInnateState.selectedIndex());
     }
@@ -62,7 +61,7 @@ class ClientInnateStateTest {
     @Test
     void replacePoolPreservesSelectedSpellWhenStillPresent() {
         ClientInnateState.replacePool(List.of(FIREBALL, ICEBALL, LIGHTNING));
-        ClientInnateState.setSelectedIndex(1);
+        ClientInnateState.selectSpell(ICEBALL.spell());
         ClientInnateState.replacePool(List.of(FIREBALL, ICEBALL, LIGHTNING));
         assertEquals(ICEBALL, ClientInnateState.selectedGrant().orElseThrow());
     }
@@ -70,7 +69,7 @@ class ClientInnateStateTest {
     @Test
     void replacePoolFollowsSelectedSpellWhenAnotherSpellRemovedAhead() {
         ClientInnateState.replacePool(List.of(FIREBALL, ICEBALL, LIGHTNING));
-        ClientInnateState.setSelectedIndex(2);
+        ClientInnateState.selectSpell(LIGHTNING.spell());
         ClientInnateState.replacePool(List.of(FIREBALL, LIGHTNING));
         assertEquals(LIGHTNING, ClientInnateState.selectedGrant().orElseThrow());
         assertEquals(1, ClientInnateState.selectedIndex());
@@ -79,7 +78,7 @@ class ClientInnateStateTest {
     @Test
     void replacePoolDoesNotSilentlySwapToDifferentSpellAtSameIndex() {
         ClientInnateState.replacePool(List.of(FIREBALL, ICEBALL, LIGHTNING));
-        ClientInnateState.setSelectedIndex(1);
+        ClientInnateState.selectSpell(ICEBALL.spell());
         ClientInnateState.replacePool(List.of(FIREBALL, LIGHTNING));
         assertEquals(FIREBALL, ClientInnateState.selectedGrant().orElseThrow());
     }
@@ -87,29 +86,15 @@ class ClientInnateStateTest {
     @Test
     void replacePoolResetsToZeroWhenPoolBecomesEmpty() {
         ClientInnateState.replacePool(List.of(FIREBALL, ICEBALL));
-        ClientInnateState.setSelectedIndex(1);
+        ClientInnateState.selectSpell(ICEBALL.spell());
         ClientInnateState.replacePool(List.of());
         assertEquals(0, ClientInnateState.selectedIndex());
     }
 
     @Test
-    void setSelectedIndexClampsBelowZero() {
-        ClientInnateState.replacePool(List.of(FIREBALL, ICEBALL));
-        ClientInnateState.setSelectedIndex(-5);
-        assertEquals(0, ClientInnateState.selectedIndex());
-    }
-
-    @Test
-    void setSelectedIndexClampsAboveSize() {
-        ClientInnateState.replacePool(List.of(FIREBALL, ICEBALL));
-        ClientInnateState.setSelectedIndex(99);
-        assertEquals(1, ClientInnateState.selectedIndex());
-    }
-
-    @Test
     void selectedGrantReturnsCurrentSelection() {
         ClientInnateState.replacePool(List.of(FIREBALL, ICEBALL));
-        ClientInnateState.setSelectedIndex(1);
+        ClientInnateState.selectSpell(ICEBALL.spell());
         Optional<InnateSpellGrant> selected = ClientInnateState.selectedGrant();
         assertTrue(selected.isPresent());
         assertEquals(ICEBALL, selected.get());
@@ -119,5 +104,13 @@ class ClientInnateStateTest {
     void selectedGrantIsEmptyWhenPoolIsEmpty() {
         ClientInnateState.replacePool(List.of());
         assertFalse(ClientInnateState.selectedGrant().isPresent());
+    }
+
+    @Test
+    void selectSpellIgnoresSpellsOutsideThePool() {
+        ClientInnateState.replacePool(List.of(FIREBALL, ICEBALL));
+        ClientInnateState.selectSpell(ICEBALL.spell());
+        ClientInnateState.selectSpell(LIGHTNING.spell());
+        assertEquals(ICEBALL, ClientInnateState.selectedGrant().orElseThrow());
     }
 }

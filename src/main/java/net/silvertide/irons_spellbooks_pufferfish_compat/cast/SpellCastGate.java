@@ -9,7 +9,7 @@ import net.silvertide.irons_spellbooks_pufferfish_compat.IronsSpellbooksPufferfi
 
 @EventBusSubscriber(modid = IronsSpellbooksPufferfishCompat.MODID)
 public final class SpellCastGate {
-    public static final String SKILL_REQUIRED_TRANSLATION_KEY =
+    private static final String SKILL_REQUIRED_TRANSLATION_KEY =
             "message." + IronsSpellbooksPufferfishCompat.MODID + ".skill_required";
 
     private SpellCastGate() {}
@@ -21,7 +21,6 @@ public final class SpellCastGate {
         ResourceLocation spellId = ResourceLocation.tryParse(event.getSpellId());
         if (spellId == null) return;
 
-        SkillGateEvaluator.blockIfMissingRequiredSkill(
-                player, spellId, SKILL_REQUIRED_TRANSLATION_KEY, () -> event.setCanceled(true));
+        SkillGateEvaluator.cancelIfMissingRequiredSkill(event, player, spellId, SKILL_REQUIRED_TRANSLATION_KEY);
     }
 }

@@ -1,0 +1,11 @@
+{
+  "spells": [
+    "irons_spellbooks:root"
+  ],
+  "requires": [
+    {
+      "category": "compat_dev:no_such_tree",
+      "skill": "anything"
+    }
+  ]
+}

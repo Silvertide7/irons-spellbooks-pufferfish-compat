@@ -1,15 +1,26 @@
 {
   "message.irons_spellbooks_pufferfish_compat.skill_required": "You don't have the skill required to cast that.",
   "message.irons_spellbooks_pufferfish_compat.skill_required_inscribe": "You don't have the skill required to inscribe that.",
+  "message.irons_spellbooks_pufferfish_compat.slot_bound": "Bound %s to innate slot %s",
+  "message.irons_spellbooks_pufferfish_compat.slot_cleared": "Cleared %s from innate slot %s",
 
   "key.categories.irons_spellbooks_pufferfish_compat": "Iron's Spellbooks ↔ Pufferfish",
   "key.irons_spellbooks_pufferfish_compat.open_wheel": "Open innate spell wheel (hold)",
   "key.irons_spellbooks_pufferfish_compat.toggle_wheel": "Toggle innate spell wheel",
   "key.irons_spellbooks_pufferfish_compat.cast_innate": "Cast innate spell",
   "key.irons_spellbooks_pufferfish_compat.scroll_cycle_modifier": "Scroll to cycle innate spells (hold)",
+  "key.irons_spellbooks_pufferfish_compat.cast_slot_1": "Cast innate slot 1",
+  "key.irons_spellbooks_pufferfish_compat.cast_slot_2": "Cast innate slot 2",
+  "key.irons_spellbooks_pufferfish_compat.cast_slot_3": "Cast innate slot 3",
+  "key.irons_spellbooks_pufferfish_compat.cast_slot_4": "Cast innate slot 4",
+  "key.irons_spellbooks_pufferfish_compat.cast_slot_5": "Cast innate slot 5",
+  "key.irons_spellbooks_pufferfish_compat.cast_slot_6": "Cast innate slot 6",
+  "key.irons_spellbooks_pufferfish_compat.cast_slot_7": "Cast innate slot 7",
+  "key.irons_spellbooks_pufferfish_compat.cast_slot_8": "Cast innate slot 8",
+  "key.irons_spellbooks_pufferfish_compat.cast_slot_9": "Cast innate slot 9",
 
-  "hud.irons_spellbooks_pufferfish_compat.innate_label": "Innate",
   "hud.irons_spellbooks_pufferfish_compat.innate_tag": "[ Innate ]",
   "hud.irons_spellbooks_pufferfish_compat.wheel_level": "Level %s",
-  "hud.irons_spellbooks_pufferfish_compat.wheel_mana": "Mana cost: %s"
+  "hud.irons_spellbooks_pufferfish_compat.wheel_mana": "Mana cost: %s",
+  "hud.irons_spellbooks_pufferfish_compat.wheel_page": "< %s / %s >"
 }
