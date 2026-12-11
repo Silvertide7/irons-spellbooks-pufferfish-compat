@@ -26,7 +26,7 @@ import java.util.stream.Stream;
 @EventBusSubscriber(modid = IronsSpellbooksPufferfishCompat.MODID, value = Dist.CLIENT)
 public final class InnateInputHandler {
     private static final String MESSAGE_TRANSLATION_PREFIX = "message." + IronsSpellbooksPufferfishCompat.MODID + ".";
-    private static final int REVEAL_TICKS_AFTER_SCROLL_MODIFIER_RELEASE = 40;
+    private static final int REVEAL_TICKS_AFTER_MODIFIER_RELEASE = 40;
     private static final InnateSpellWheelOverlay WHEEL = InnateSpellWheelOverlay.INSTANCE;
 
     private static final PressEdgeDetector castKey = new PressEdgeDetector();
@@ -52,13 +52,14 @@ public final class InnateInputHandler {
         castSlotSpellsIfSlotKeysPressed();
         openOrCloseWheelWithHoldKey();
         toggleWheelIfToggleKeyPressed();
-        keepBadgeRevealedWhileScrollModifierHeld();
+        keepBadgeRevealedWhileModifierHeld();
         InnateSelectedSpellOverlay.tickContextualReveal();
     }
 
     @SubscribeEvent
     static void onMouseScroll(InputEvent.MouseScrollingEvent event) {
-        if (Minecraft.getInstance().player == null) return;
+        Player player = Minecraft.getInstance().player;
+        if (player == null || player.isSpectator()) return;
         double verticalScroll = event.getScrollDeltaY();
         boolean scrolledUp = verticalScroll > 0;
 
@@ -66,7 +67,7 @@ public final class InnateInputHandler {
             if (verticalScroll != 0) WHEEL.turnPage(scrolledUp ? -1 : 1);
             event.setCanceled(true);
         } else if (verticalScroll != 0
-                && InnateKeybinds.SCROLL_CYCLE_MODIFIER.isDown() && !ClientInnateState.pool().isEmpty()) {
+                && InnateKeybinds.INNATE_MODIFIER.isDown() && !ClientInnateState.pool().isEmpty()) {
             if (scrolledUp) {
                 ClientInnateState.cyclePrevious();
             } else {
@@ -91,10 +92,10 @@ public final class InnateInputHandler {
     private static void handleHotbarKeysForInnateSlots(Player player) {
         KeyMapping[] vanillaHotbarKeys = Minecraft.getInstance().options.keyHotbarSlots;
         boolean isWheelOpen = WHEEL.isActive();
-        boolean isHotbarCastModifierDown = InnateKeybinds.HOTBAR_CAST_MODIFIER.isDown() && !player.isSpectator();
+        boolean isModifierDown = InnateKeybinds.INNATE_MODIFIER.isDown() && !player.isSpectator();
         for (int slot = 0; slot < ClientConfig.INNATE_SLOT_COUNT; slot++) {
             PressEdgeDetector hotbarKey = hotbarKeys.get(slot);
-            if (!isWheelOpen && !isHotbarCastModifierDown) {
+            if (!isWheelOpen && !isModifierDown) {
                 hotbarKey.trackWithoutConsumingClicks(vanillaHotbarKeys[slot]);
                 continue;
             }
@@ -160,9 +161,9 @@ public final class InnateInputHandler {
         }
     }
 
-    private static void keepBadgeRevealedWhileScrollModifierHeld() {
-        if (InnateKeybinds.SCROLL_CYCLE_MODIFIER.isDown()) {
-            InnateSelectedSpellOverlay.revealForAtLeast(REVEAL_TICKS_AFTER_SCROLL_MODIFIER_RELEASE);
+    private static void keepBadgeRevealedWhileModifierHeld() {
+        if (InnateKeybinds.INNATE_MODIFIER.isDown()) {
+            InnateSelectedSpellOverlay.revealForAtLeast(REVEAL_TICKS_AFTER_MODIFIER_RELEASE);
         }
     }
 

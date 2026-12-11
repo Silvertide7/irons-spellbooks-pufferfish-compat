@@ -16,6 +16,8 @@ public final class InnateHudLayers {
             IronsSpellbooksPufferfishCompat.MODID, "innate_selected_spell");
     private static final ResourceLocation WHEEL_LAYER_ID = ResourceLocation.fromNamespaceAndPath(
             IronsSpellbooksPufferfishCompat.MODID, "innate_spell_wheel");
+    private static final ResourceLocation HOTKEY_ROW_LAYER_ID = ResourceLocation.fromNamespaceAndPath(
+            IronsSpellbooksPufferfishCompat.MODID, "innate_hotkey_row");
 
     private InnateHudLayers() {}
 
@@ -23,5 +25,6 @@ public final class InnateHudLayers {
     static void registerGuiLayers(RegisterGuiLayersEvent event) {
         event.registerAboveAll(SELECTED_SPELL_LAYER_ID, InnateSelectedSpellOverlay.INSTANCE);
         event.registerAboveAll(WHEEL_LAYER_ID, InnateSpellWheelOverlay.INSTANCE);
+        event.registerAboveAll(HOTKEY_ROW_LAYER_ID, InnateHotkeyRowOverlay.INSTANCE);
     }
 }

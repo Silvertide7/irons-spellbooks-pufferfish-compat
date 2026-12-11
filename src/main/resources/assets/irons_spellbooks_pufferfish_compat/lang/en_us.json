@@ -8,7 +8,7 @@
   "key.irons_spellbooks_pufferfish_compat.open_wheel": "Open innate spell wheel (hold)",
   "key.irons_spellbooks_pufferfish_compat.toggle_wheel": "Toggle innate spell wheel",
   "key.irons_spellbooks_pufferfish_compat.cast_innate": "Cast innate spell",
-  "key.irons_spellbooks_pufferfish_compat.scroll_cycle_modifier": "Scroll to cycle innate spells (hold)",
+  "key.irons_spellbooks_pufferfish_compat.scroll_cycle_modifier": "Innate modifier (hold): scroll to cycle, 1–9 to cast slot",
   "key.irons_spellbooks_pufferfish_compat.cast_slot_1": "Cast innate slot 1",
   "key.irons_spellbooks_pufferfish_compat.cast_slot_2": "Cast innate slot 2",
   "key.irons_spellbooks_pufferfish_compat.cast_slot_3": "Cast innate slot 3",
@@ -18,7 +18,6 @@
   "key.irons_spellbooks_pufferfish_compat.cast_slot_7": "Cast innate slot 7",
   "key.irons_spellbooks_pufferfish_compat.cast_slot_8": "Cast innate slot 8",
   "key.irons_spellbooks_pufferfish_compat.cast_slot_9": "Cast innate slot 9",
-  "key.irons_spellbooks_pufferfish_compat.hotbar_cast_modifier": "Hotbar keys cast innate slots (hold)",
 
   "hud.irons_spellbooks_pufferfish_compat.innate_tag": "[ Innate ]",
   "hud.irons_spellbooks_pufferfish_compat.wheel_level": "Level %s",

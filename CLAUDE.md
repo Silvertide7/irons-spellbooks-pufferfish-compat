@@ -33,10 +33,9 @@ Authoring: `data/<pack>/innate_spells/<arbitrary>.json` → `{"category": "<cat>
 **Keybinds** (rebindable, chosen to avoid ISS defaults):
 - **Hold `C`** — open the innate spell wheel; release to select the hovered spell.
 - **`X`** — cast the selected spell (once per press; holding does not repeat).
-- **Hold `Z` + scroll** — cycle the selection.
+- **Hold `Z` (innate modifier)** — scroll to cycle the selection; press hotbar keys 1–9 to cast innate slots 1–9 instead of switching the hotbar slot (wheel closed, not spectating). While held, a row in the top-left corner shows the castable bound slots left to right with their numbers; empty slots and spells not in the pool are skipped. Every mapping on the same physical key also fires, so rebind it to a key nothing else uses.
 - **Toggle wheel** — unbound by default.
 - **Cast innate slot 1–9** — unbound by default; cast the spell bound to that slot (only while the wheel is closed; does not change the selected spell).
-- **Hotbar cast modifier** — unbound by default. While held (and the wheel is closed), hotbar keys 1–9 cast innate slots 1–9 instead of switching the hotbar slot. Pick a key nothing else uses: every mapping on the same physical key also fires.
 
 **The wheel.** There is exactly one wheel. It shows 8 spells per page (`InnateWheelPaging.SPELLS_PER_PAGE`); scroll while it is open to flip pages (wraps; a `< 1 / 3 >` indicator sits under the ring). It opens on the page holding the selected spell. Hovering a wedge highlights it; with the cursor in the centre dead zone nothing is hovered and the selected spell (if on this page) is shown instead. Releasing the hold key, pressing toggle, or clicking selects the hovered spell. Opening a screen (Esc, inventory, chat), F1, or becoming a spectator closes the wheel **without** changing the selection.
 
@@ -66,8 +65,8 @@ Server:
 Client (everything runs on the client main thread; no synchronization):
 
 1. `InnatePayloadHandler` → `ClientInnateState.replacePool`; the selection follows the selected spell id across resyncs.
-2. `InnateInputHandler` — `ClientTickEvent.Pre`: `InnateSpellWheelOverlay.closeIfInterrupted()` runs first (the wheel's open/close state advances on ticks, never in `render`, so it can't get stuck if a frame isn't drawn); then, while the wheel is open, hotbar keys 1–9 bind the hovered spell, or while the hotbar cast modifier is held they cast that slot; either way their clicks are consumed before vanilla's `handleKeybinds`, so the hotbar doesn't switch. `ClientTickEvent.Post`: cast key, slot keys and toggle key act once per press (`PressEdgeDetector`), hold key opens/closes the wheel, badge reveal timer ticks. `MouseScrollingEvent`: page flip when the wheel is open, else selection cycling while the modifier is held. `ClientPlayerNetworkEvent.LoggingOut`: closes the wheel and clears the pool.
-3. `InnateHudLayers` (`RegisterGuiLayersEvent`) registers `InnateSelectedSpellOverlay` (badge) and `InnateSpellWheelOverlay` (wheel) above all vanilla layers. Both are MIT ports of ISS overlays; the wheel's cooldown overlay is not ported because `ClientMagicData` lives outside the `:api` classifier.
+2. `InnateInputHandler` — `ClientTickEvent.Pre`: `InnateSpellWheelOverlay.closeIfInterrupted()` runs first (the wheel's open/close state advances on ticks, never in `render`, so it can't get stuck if a frame isn't drawn); then, while the wheel is open, hotbar keys 1–9 bind the hovered spell, or while the innate modifier is held they cast that slot; either way their clicks are consumed before vanilla's `handleKeybinds`, so the hotbar doesn't switch. `ClientTickEvent.Post`: cast key, slot keys and toggle key act once per press (`PressEdgeDetector`), hold key opens/closes the wheel, badge reveal timer ticks. `MouseScrollingEvent`: page flip when the wheel is open, else selection cycling while the modifier is held. `ClientPlayerNetworkEvent.LoggingOut`: closes the wheel and clears the pool.
+3. `InnateHudLayers` (`RegisterGuiLayersEvent`) registers `InnateSelectedSpellOverlay` (badge), `InnateSpellWheelOverlay` (wheel) and `InnateHotkeyRowOverlay` (top-left hotkey row while the modifier is held) above all vanilla layers. The badge and wheel are MIT ports of ISS overlays; the wheel's cooldown overlay is not ported because `ClientMagicData` lives outside the `:api` classifier.
 
 ## Architecture
 
@@ -103,12 +102,13 @@ client/ClientInnateState          pool + selected index: replacePool, selectSpel
 client/InnateWheelPaging          pure page math (page count, wrap, slice, index-on-page)
 client/InnateSlotAssignments      slot ↔ spell-id bindings persisted in ClientConfig.SLOT_SPELLS
 client/PressEdgeDetector          one-shot key press detection (ignores OS key repeat, catches sub-tick taps)
-client/InnateKeybinds             KeyMappings: open/toggle wheel, cast, scroll modifier, 9 cast slots, hotbar cast modifier
+client/InnateKeybinds             KeyMappings: open/toggle wheel, cast, innate modifier (scroll cycle + hotbar cast), 9 cast slots
 client/InnateInputHandler         all key/scroll/logout handling
 client/InnatePayloadHandler       client entry point for pool sync
 client/hud/InnateHudLayers        layer registration + shared icon atlas location
 client/hud/InnateSelectedSpellOverlay  badge
 client/hud/InnateSpellWheelOverlay     paged radial wheel
+client/hud/InnateHotkeyRowOverlay      top-left row of castable slot spells while the innate modifier is held
 ```
 
 Asset & code attribution lives in `CREDITS.md`. `assets/.../textures/gui/icons.png` is a verbatim CC-BY-4.0 copy of ISS's atlas.
@@ -123,13 +123,14 @@ Asset & code attribution lives in `CREDITS.md`. `assets/.../textures/gui/icons.p
 ## Project conventions
 
 - **Fail closed on skills, loud on everything else.** A rule or grant referencing a missing Pufferfish skill/category treats it as locked (cast blocked, grant withheld) and warns once per reload. Malformed files, empty `spells`/`requires`, `level < 1`, and unknown spell ids are skipped with a warning at reload. A skipped rule gates nothing — check the log after editing a datapack.
-- **Narrow mod boundaries.** Pufferfish is touched only in `skills/`. ISS is touched in `spells/SpellLookup` (registry), `cast/` (events + `attemptInitiateCast`), and the two `client/hud` overlays (icons, names, mana, `Utils.getAngle`).
+- **Narrow mod boundaries.** Pufferfish is touched only in `skills/`. ISS is touched in `spells/SpellLookup` (registry), `cast/` (events + `attemptInitiateCast`), and the `client/hud` overlays (icons, names, mana, `Utils.getAngle`).
 - **Client code stays client-only.** `client/` is reached from common code only through the S2C payload handler or `Dist.CLIENT` subscribers. `config/ClientConfig` loads on dedicated servers, so it must not reference `client/` classes.
 - **The server is authoritative for casts.** Never trust the client's pool; `castIfGranted` checks the player's unlocked skills itself.
 - **`render` only draws.** Wheel state changes (open, close, page) happen in tick or input handlers; `render` computes the hovered spell and draws. Queue-then-blit order matters: wedges go through the buffer source and must be `flush()`ed before icons are blitted.
 - **Records for data; codecs next to the record.**
 - **Pure logic is package-private and directly tested** (`SpellSkillRequirements.parseAll`, `InnateSpellGrants.parseAll`, `InnatePool.compose`, `ClientInnateState`, `InnateWheelPaging`, `PressEdgeDetector`, the list overloads of `InnateSlotAssignments`). Minecraft/NeoForge-bound shells stay thin.
 - **No backwards-compat shims** for code that's never shipped.
+- **`CHANGELOG.md` holds only the latest version's changes.** Each version bump replaces the whole file with that release's notes; older notes live in git history. Bump `mod_version` in `gradle.properties` at the same time.
 
 ## Gotchas
 

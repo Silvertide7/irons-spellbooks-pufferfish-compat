@@ -21,11 +21,10 @@ public final class InnateKeybinds {
     public static final KeyMapping OPEN_WHEEL = inGameKey("open_wheel", InputConstants.KEY_C);
     public static final KeyMapping TOGGLE_WHEEL = inGameKey("toggle_wheel", UNBOUND);
     public static final KeyMapping CAST_INNATE = inGameKey("cast_innate", InputConstants.KEY_X);
-    public static final KeyMapping SCROLL_CYCLE_MODIFIER = inGameKey("scroll_cycle_modifier", InputConstants.KEY_Z);
+    public static final KeyMapping INNATE_MODIFIER = inGameKey("scroll_cycle_modifier", InputConstants.KEY_Z);
     public static final List<KeyMapping> CAST_SLOTS = IntStream.rangeClosed(1, ClientConfig.INNATE_SLOT_COUNT)
             .mapToObj(slotNumber -> inGameKey("cast_slot_" + slotNumber, UNBOUND))
             .toList();
-    public static final KeyMapping HOTBAR_CAST_MODIFIER = inGameKey("hotbar_cast_modifier", UNBOUND);
 
     private InnateKeybinds() {}
 
@@ -34,9 +33,8 @@ public final class InnateKeybinds {
         event.register(OPEN_WHEEL);
         event.register(TOGGLE_WHEEL);
         event.register(CAST_INNATE);
-        event.register(SCROLL_CYCLE_MODIFIER);
+        event.register(INNATE_MODIFIER);
         CAST_SLOTS.forEach(event::register);
-        event.register(HOTBAR_CAST_MODIFIER);
     }
 
     private static KeyMapping inGameKey(String name, int defaultKeyCode) {

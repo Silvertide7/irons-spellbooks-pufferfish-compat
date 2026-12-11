@@ -79,7 +79,8 @@ These appear once per reload, the first time something is checked:
 - [ ] Bind Teleport to 1, then Teleport to 2: the label changes from `1` to `2`.
 - [ ] Cursor in the centre, press `1`: nothing is bound and the hotbar does not switch.
 - [ ] With the wheel open, numpad 1 does nothing (slot keys only cast while the wheel is closed).
-- [ ] Bind **Hotbar keys cast innate slots (hold)** to an unused key (for example `G`). Hold it and press `1`: Teleport casts and the hotbar does **not** switch. Holding `1` casts once. Press `2` (unbound slot): nothing casts, hotbar stays put. Release `G` and press `2`: the hotbar switches normally.
+- [ ] Hold `Z` and press `1`: Teleport casts and the hotbar does **not** switch. Holding `1` casts once. Press `2` (unbound slot): nothing casts, hotbar stays put. Release `Z` and press `2`: the hotbar switches normally.
+- [ ] Bind Shield to slot 3, then hold `Z`: the top-left corner shows Teleport `1` then Shield `3`, with no gap for slot 2. Release `Z`: the row disappears. It does not show while the wheel is open, with F1, or in spectator.
 
 ### Sync and lifecycle
 
